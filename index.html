@@ -8850,7 +8850,7 @@ function vHelp(){
 function vSet(){
  const simple=(localStorage.getItem('mono_simple')!=='0');
  const sw=(k,t)=>'<button class="'+(UI[k]?'':'alt')+'" style="flex:1" onclick="HUB2.tg(\''+k+'\')">'+t+': '+(UI[k]?'вкл':'выкл')+'</button>';
- return '<h4>Интерфейс</h4><div class="row2"><button class="'+(simple?'':'alt')+'" onclick="HUB2.simple()">Простое меню: '+(simple?'вкл':'выкл')+'</button></div><span class="sm">В простом меню на главном экране остаются 5 основных разделов, остальное спрятано за кнопкой «Ещё».</span><h4>Тема</h4><div class="row2">'+[['classic','Классика'],['light','Светлая'],['neon','Неон'],['retro','Ретро']].map(t=>'<button class="'+(UI.theme===t[0]?'':'alt')+'" onclick="HUB2.th(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div><h4>Размер интерфейса</h4><div class="row2">'+[[0.9,'Мелко'],[1,'Обычно'],[1.15,'Крупно'],[1.3,'Очень крупно']].map(t=>'<button class="'+(UI.zoom===t[0]?'':'alt')+'" onclick="HUB2.zm('+t[0]+')">'+t[1]+'</button>').join('')+'</div><h4>Эффекты</h4><div class="row2">'+sw('sound','Звук')+sw('fx','Эффекты')+'</div><div class="row2">'+sw('weather','Погода')+sw('ticker','Новости')+'</div><div class="row2">'+sw('calm','Меньше анимаций')+'</div>';
+ return '<h4>Интерфейс</h4><div class="row2"><button class="'+(simple?'':'alt')+'" onclick="HUB2.simple()">Простое меню: '+(simple?'вкл':'выкл')+'</button></div><span class="sm">В простом меню на главном экране остаются 5 основных разделов, остальное спрятано за кнопкой «Ещё».</span><div class="row2"><button class="'+(localStorage.getItem('mono_hints')==='1'?'':'alt')+'" onclick="HINTS9.tg()">Мелкие подсказки: '+(localStorage.getItem('mono_hints')==='1'?'показаны':'скрыты')+'</button></div><h4>Тема</h4><div class="row2">'+[['classic','Классика'],['light','Светлая'],['neon','Неон'],['retro','Ретро']].map(t=>'<button class="'+(UI.theme===t[0]?'':'alt')+'" onclick="HUB2.th(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div><h4>Размер интерфейса</h4><div class="row2">'+[[0.9,'Мелко'],[1,'Обычно'],[1.15,'Крупно'],[1.3,'Очень крупно']].map(t=>'<button class="'+(UI.zoom===t[0]?'':'alt')+'" onclick="HUB2.zm('+t[0]+')">'+t[1]+'</button>').join('')+'</div><h4>Эффекты</h4><div class="row2">'+sw('sound','Звук')+sw('fx','Эффекты')+'</div><div class="row2">'+sw('weather','Погода')+sw('ticker','Новости')+'</div><div class="row2">'+sw('calm','Меньше анимаций')+'</div>';
 }
 
 /* ---------- окно ---------- */
@@ -9731,6 +9731,111 @@ window.FX9={tg:k=>{FX[k]=!FX[k];saveFX();HUB2.redraw()},vol:v=>{FX.vol=+v;saveFX
 window.HUBX=(window.HUBX||[]).concat([{id:'fb',title:'🏁 Форбс',view:vForbes},{id:'fx',title:'🔊 Эффекты',view:vFx}]);
 })();
 /* ====== /РАСШИРЕНИЕ 9 ====== */
+</script>
+
+<script>
+/* ====== РАСШИРЕНИЕ 10: скрытие мелких поясняющих подсказок (добавлено) ====== */
+(function(){
+const css=document.createElement('style');css.textContent=`.hint9{display:none!important}body.showhints .hint9{display:revert!important}`;document.head.appendChild(css);
+const show=()=>{try{return localStorage.getItem('mono_hints')==='1'}catch(e){return false}};
+const dateRe=/^\d{2}\.\d{2}\.\d{4}$/;
+function isHint(el){
+ const t=(el.textContent||'').trim();
+ if(t.length<50)return false;
+ if(t.indexOf('·')>=0&&t.length<140)return false;
+ if(!/[.!?:]/.test(t)&&t.length<90)return false;
+ if(el.closest&&el.closest('#log,#journal,#evModal,#evModal4,#crModal,#charModal,#toast,input,button'))return false;
+ const p=el.parentElement;
+ if(p&&p.firstElementChild&&p.firstElementChild.tagName==='B'&&dateRe.test((p.firstElementChild.textContent||'').trim()))return false;
+ if(p&&p.querySelector&&p.querySelector(':scope>b')&&dateRe.test((p.querySelector(':scope>b').textContent||'').trim()))return false;
+ if(el.querySelector&&el.querySelector('button,input,select'))return false;
+ return true;
+}
+let busy=0;
+function scan(){
+ busy=0;
+ document.querySelectorAll('#view small,#view .dim,#view .sm,#hubModal .sm,#hubModal small,#achModal small,#achModal .sm').forEach(el=>{
+  if(el.dataset.h9)return;el.dataset.h9='1';
+  if(isHint(el))el.classList.add('hint9');
+ });
+}
+const q=()=>{if(!busy){busy=1;requestAnimationFrame(scan)}};
+new MutationObserver(q).observe(document.body,{childList:true,subtree:true});
+function apply(){document.body.classList.toggle('showhints',show())}
+apply();setTimeout(scan,300);
+window.HINTS9={tg:()=>{localStorage.setItem('mono_hints',show()?'0':'1');apply();try{HUB2.redraw()}catch(e){}}};
+})();
+/* ====== /РАСШИРЕНИЕ 10 ====== */
+</script>
+
+<script>
+/* ====== РАСШИРЕНИЕ 11: компактные экраны — сворачивание длинных списков и журнала (добавлено) ====== */
+(function(){
+const simple=()=>{try{return localStorage.getItem('mono_simple')!=='0'}catch(e){return true}};
+const css=document.createElement('style');css.textContent=`
+.hc9{display:none!important}
+#bottom.col>*:not(#btmT){display:none!important}
+#btmT{width:100%;margin-top:12px;text-align:left;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wbtn,#moreCards{width:100%;margin:8px 0}`;
+document.head.appendChild(css);
+
+/* --- журнал и новости --- */
+const bt=document.getElementById('bottom');
+let btmCol=(localStorage.getItem('mono_btm')!=='0');
+const btn=document.createElement('button');btn.id='btmT';btn.className='alt';
+if(bt){bt.insertBefore(btn,bt.firstChild);
+ const upd=()=>{
+  if(!simple()){bt.classList.remove('col');btn.style.display='none';return}
+  btn.style.display='';bt.classList.toggle('col',btmCol);
+  const j=document.querySelector('#journal div');const last=j?j.textContent.trim():'';
+  btn.textContent=(btmCol?'📜 ▸ ':'📜 ▾ ')+(btmCol?(last||'Новости и журнал'):'Свернуть новости и журнал');
+ };
+ btn.onclick=()=>{btmCol=!btmCol;localStorage.setItem('mono_btm',btmCol?'1':'0');upd()};
+ setInterval(upd,1500);setTimeout(upd,300);
+ new MutationObserver(upd).observe(document.getElementById('journal'),{childList:true});
+}
+
+/* --- длинные списки --- */
+let EXPT=null,WEXP=false,busy=0,lastT=null;
+function process(){
+ busy=0;
+ const v=document.getElementById('view');if(!v||!simple())return;
+ if(typeof T!=='undefined'&&T!==lastT){lastT=T;EXPT=null;WEXP=false}
+ // карточки
+ const cards=[...v.children].filter(c=>c.classList&&c.classList.contains('card'));
+ const old=v.querySelector(':scope>#moreCards');
+ if(old)old.remove();
+ cards.forEach(c=>c.classList.remove('hc9'));
+ if(cards.length>7&&EXPT!==T){
+  let shown=0,hidden=0,last=null;
+  cards.forEach(c=>{
+   const prot=c.classList.contains('mine');
+   if(shown<6||prot){shown++;last=c}else{c.classList.add('hc9');hidden++;}
+  });
+  if(hidden){const b=document.createElement('button');b.id='moreCards';b.className='alt';b.textContent='Показать ещё ('+hidden+')';b.onclick=()=>{EXPT=T;process()};
+   const lastAll=cards[cards.length-1];lastAll.parentNode.insertBefore(b,lastAll.nextSibling)}
+ }
+ // экран работы
+ if(typeof T!=='undefined'&&T==='work'&&!v.querySelector('#wbox')){
+  const ord=v.querySelector(':scope>.order');
+  if(ord){const rest=[];let n=ord.nextElementSibling;while(n){rest.push(n);n=n.nextElementSibling}
+   if(rest.length){
+    const box=document.createElement('div');box.id='wbox';rest.forEach(x=>box.appendChild(x));
+    const need=(typeof S!=='undefined'&&S.tr>0&&S.cond<50);
+    const b=document.createElement('button');b.id='wbtn';b.className='alt';
+    const sync=()=>{const open=WEXP||need;box.style.display=open?'':'none';b.textContent=(open?'▾ ':'▸ ')+'Ремонт, транспорт, страховка'+(need?' (нужен ремонт!)':'')};
+    b.onclick=()=>{WEXP=!WEXP;sync()};sync();
+    ord.parentNode.insertBefore(b,ord.nextSibling);ord.parentNode.insertBefore(box,b.nextSibling);
+   }}
+ }
+}
+let obs=null;
+const q=()=>{if(!busy){busy=1;requestAnimationFrame(()=>{process();if(obs)obs.takeRecords()})}};
+const vw=document.getElementById('view');
+if(vw){obs=new MutationObserver(q);obs.observe(vw,{childList:true})}
+setTimeout(process,400);
+})();
+/* ====== /РАСШИРЕНИЕ 11 ====== */
 </script>
 </body>
 </html>h+='<div class=\"row2\"><button class=\"alt\" onclick=\"HUB2.tab(\\'look\\')\">🎨 Изменить образ</button><button class=\"alt\" onclick=\"HUB2.tab(\\'gal\\')\">🖼 Галерея</button></div>';h+='<div class=\"row2\"><button class=\"alt\" onclick=\"HUB2.tab(\'look\')\">🎨 Изменить образ</button><button class=\"alt\" onclick=\"HUB2.tab(\'gal\')\">🖼 Галерея</button></div>';
