@@ -6444,7 +6444,7 @@ function viewTaxes(){
 function renderStats(){
  corpCarDrop();
  const t=TRANSPORT[S.tr],h=home(S.home);
- const hd=UiControls.headerHtml(UIC,[["net",fmt(netWorth())+" ₽"],["bank",fmt(bankTotal())+" ₽"],["day",S.day+", "+String(S.hour).padStart(2,"0")+":00"]].concat(S.jail?[]:[["income",incomeStr()]]));
+ const hd=UiControls.headerHtml(UIC,[["net",fmt(netWorth())+" ₽"],...(simpleOn()?[]:[["bank",fmt(bankTotal())+" ₽"]]),["day",S.day+", "+String(S.hour).padStart(2,"0")+":00"]].concat(S.jail?[]:[["income",incomeStr()]]));
  const pn=`<div class="pname" style="font-weight:700;font-size:17px;margin-bottom:4px">${pIcon()} ${S.name||""} ${S.surname||""}</div>`;
  $("stats").innerHTML=T!=="main"
   ?pn+`<div class="money">💰 ${fmt(S.money)} ₽ <span class="dim">· наличные</span></div>`
@@ -8308,7 +8308,7 @@ function assetsCard(){
  S.stk&&Object.keys(S.stk).forEach(id=>{if(S.stk[id]>=STK[id].sh)L.push(`🏢 ${STK[id].name} · 100% акций · ${bigR(S.stk[id]*M.stk[id])} ₽`)});
  return `<div class="card"><b>🏠 Имущество</b>${L.length?L.map(x=>`<small>${x}</small>`).join(""):`<small>Пока ничего не куплено.</small>`}</div>`;
 }
-function assetsCard(){
+function assetsCardFull(){
  const rows=[];
  if(!(S.jail&&S.home[0]==="r"))rows.push(["home",S.homeless?"нет жилья":home(S.home).n]);
  vehHdr().forEach(x=>rows.push(x));
@@ -8318,13 +8318,28 @@ function assetsCard(){
  return `<div class="card"><b>🏠 Жильё, транспорт и семья</b><div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">${html}</div>${statBars()}</div>`;
 }
 
+function nextActionCard(){
+ let a=null;
+ try{
+  if(S.energy<MAXE*0.25)a=["😴","Силы на исходе","Отдохните и восстановите энергию","Отдохнуть","setTab('rest')"];
+  else if(!hasBiz()){const jb=ensureJob();a=!jb||JP?["💼","Выберите работу","Работа даёт первые деньги","Выбрать работу","setTab('work')"]:jb==="courier"?["📦","Следующий шаг","Возьмите заказ и заработайте","Выполнить заказ","courierGo()"]:["🛠","Следующий шаг","Выйдите на смену","Начать смену","jobDo()"]}
+  else a=["🏪","Следующий шаг","Загляните в свой бизнес","Открыть бизнес","setTab('biz')"];
+ }catch(e){return ""}
+ return `<div class="card mine" style="text-align:center"><div style="font-size:30px">${a[0]}</div><b>${a[1]}</b><small>${a[2]}</small><button style="width:100%;margin-top:10px;font-size:17px;min-height:52px" onclick="${a[4]}">${a[3]}</button></div>`;
+}
+function assetsCard(){
+ if(!simpleOn()||S.jail)return assetsCardFull();
+ const r=ensureRest(),b=(i,p,c)=>`<div style="flex:1;min-width:0"><div style="font-size:12px;color:#aaa">${i} ${Math.round(Math.max(0,Math.min(100,p)))}%</div><div class="bar" style="margin:3px 0 0"><div style="width:${Math.round(Math.max(0,Math.min(100,p)))}%;background:${c}"></div></div></div>`;
+ return `<div class="card"><div style="display:flex;gap:12px">${b("⚡",S.energy/MAXE*100,"#6c6")}${b("😊",r.mood,"#fc3")}${b("💪",r.fit,"#e87")}</div></div>`+panel("mdet","🏠 Жильё, транспорт и семья",assetsCardFull());
+}
+
 function viewMain(){
   const rows=forbesList(),me=rows.find(r=>r.me);
  const row=r=>`<div class="card ${r.me?"mine":""}"><b>${r.label}. ${r.n}</b><small>${usdStr(r.w)}${r.me?` · ${big(r.w*USD_RUB)} ₽`:` · ${r.src}`}</small></div>`;
  let fb=rows.map(row).join("");
-  let h=assetsCard()+(S.jail?"":panel("news","Новости",newsFeedHtml()))+panel("forbes",`Форбс · ваше место: ${me.label}`,fb);
- h+=`<button class="full alt" style="width:100%;margin-top:12px" onclick="newGame()">Новая игра</button><div class="codebox"><input id="code" onkeydown="if(event.key==='Enter')applyCode()" placeholder="Введите код" autocomplete="off" autocapitalize="off" autocorrect="off"><button class="key" onclick="applyCode()" aria-label="Применить код">⏎</button></div>`;
- 
+  let h=(simpleOn()&&!S.jail?nextActionCard():"")+assetsCard()+(S.jail?"":panel("news","Новости",newsFeedHtml()))+panel("forbes",`Форбс · ваше место: ${me.label}`,fb);
+ const _m=`<button class="full alt" style="width:100%;margin-top:12px" onclick="newGame()">Новая игра</button><div class="codebox"><input id="code" onkeydown="if(event.key==='Enter')applyCode()" placeholder="Введите код" autocomplete="off" autocapitalize="off" autocorrect="off"><button class="key" onclick="applyCode()" aria-label="Применить код">⏎</button></div>`;
+ h+=simpleOn()?panel("misc","⚙ Служебное: новая игра и коды",_m):_m;
  return h;
 }
 
