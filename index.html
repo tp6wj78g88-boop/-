@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>План 2027</title>
+<title>План 2027</title><!-- v3 -->
 <style>
 :root{--bg:#14121a;--card:#1f1b29;--ac:#b23a48;--tx:#eee;--mu:#9a94a8}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx)}
@@ -23,9 +23,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px;text-align:left;bord
 <header><h1>План 2027</h1><div class="mu">Долг · Книга · Компания · Привычки</div></header>
 <nav id="nav"></nav><main id="m"></main>
 <script>
+window.onerror=function(msg,src,line,col){var e=document.getElementById('m');if(e)e.innerHTML='<div class="card"><h3>Ошибка в приложении</h3><p>'+msg+' (строка '+line+')</p><button class="b" onclick="localStorage.removeItem(\'plan2027\');location.reload()">Сбросить данные и перезагрузить</button></div>'};
 Date.prototype.ymd=function(){const p=n=>String(n).padStart(2,'0');return this.getFullYear()+'-'+p(this.getMonth()+1)+'-'+p(this.getDate())};
 const KEY='plan2027';
-let S=JSON.parse(localStorage.getItem(KEY)||'null')||{tab:'today',debt0:350000,paid:0,words:[],days:{},tasks:{},timer:0,log:[],books:0};
+let S=(function(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}})()||{tab:'today',debt0:350000,paid:0,words:[],days:{},tasks:{},timer:0,log:[],books:0};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const PLAN=[
 ["Q1 Янв–Мар: долг и привычка",["Бюджет и график погашения долга","Максимум заказов промальпа","Разговор с учредителем, решение до марта","2 книги дарк-фэнтези в месяц + конспекты","«Библия мира»: магия, история, фракции, 3–5 героев","Логлайн и структура цикла","Читать книги по ремеслу (Кинг, Макки, Труби)","Серия 21 день письма подряд","Долг закрыт"]],
@@ -38,7 +39,7 @@ const today=()=>new Date().ymd();
 const fmt=n=>n.toLocaleString('ru-RU');
 function render(){
 nav.innerHTML='';for(const k in TABS){const b=document.createElement('button');b.textContent=TABS[k];b.className=S.tab==k?'on':'';b.onclick=()=>{S.tab=k;save();render()};nav.appendChild(b)}
-m.innerHTML=V[S.tab]();}
+if(!V[S.tab])S.tab='today';m.innerHTML=V[S.tab]();}
 const totalWords=()=>S.words.reduce((a,b)=>a+b.n,0);
 const streak=()=>{let c=0,d=new Date();while(S.days[d.ymd()]){c++;d.setDate(d.getDate()-1)}return c};
 const V={
